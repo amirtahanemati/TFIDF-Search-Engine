@@ -117,7 +117,7 @@ def build_index(
             weights = tfidf_weight_array(tfs_np, term_idf)
             norm_sq[doc_ids_np] += weights * weights
 
-    doc_norms = norm_sq
+    doc_norms = np.sqrt(norm_sq)
     line_offsets = np.frombuffer(offsets_arr, dtype=np.int64).copy()
 
 

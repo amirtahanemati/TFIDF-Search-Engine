@@ -61,7 +61,7 @@ def build_index(
     inverted_index: dict[str, tuple[array, array]] = {}
 
     # Compact 64-bit signed array for line byte offsets; index 0 is unused (-1).
-    offsets_arr = array("q")
+    offsets_arr = array("q", [-1])
     n_docs = 0
     line_number = 0
 

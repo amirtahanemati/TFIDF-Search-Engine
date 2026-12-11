@@ -67,8 +67,8 @@ def build_index(
 
     with corpus_file.open("rb") as fh:
         while True:
-            raw_line = fh.readline()
             byte_offset = fh.tell()
+            raw_line = fh.readline()
             if not raw_line:
                 break
 

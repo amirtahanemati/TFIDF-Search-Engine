@@ -88,10 +88,10 @@ def build_index(
                 for term, tf in Counter(tokens).items():
                     posting = inverted_index.get(term)
                     if posting is None:
-                        inverted_index[term] = (array("I", [n_docs]), array("I", [tf]))
+                      inverted_index[term] = (array("I", [line_number]), array("I", [tf]))
                     else:
-                        posting[0].append(n_docs)
-                        posting[1].append(tf)
+                      posting[0].append(line_number)
+                      posting[1].append(tf)
 
             if progress_every > 0 and line_number % progress_every == 0:
                 elapsed = time.perf_counter() - start_time

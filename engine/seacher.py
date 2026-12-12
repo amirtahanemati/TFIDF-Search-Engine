@@ -162,7 +162,7 @@ class SearchEngine:
             raise EmptyQueryError("Query contains no valid searchable tokens.")
 
         query_tf = Counter(tokens)
-        n_docs = self.index.max_doc_id
+        n_docs = self.index.n_docs
         inverted_index = self.index.inverted_index
 
         known_terms: list[str] = []

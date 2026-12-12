@@ -203,7 +203,7 @@ class SearchEngine:
             doc_ids_np = np.frombuffer(doc_ids_arr, dtype=np.uint32)
             tfs_np = np.frombuffer(tfs_arr, dtype=np.uint32)
             w_d = tfidf_weight_array(tfs_np, term_idf)
-            dot_products[doc_ids_np] += term_idf * w_d
+            dot_products[doc_ids_np] += w_q * w_d
 
         # Vectorized cosine similarity on non-zero candidates via formulas.py.
         candidate_ids = np.nonzero(dot_products > 0.0)[0]

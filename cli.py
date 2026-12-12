@@ -2,6 +2,8 @@
 
 Commands:
     python cli.py build [--corpus PATH] [--index DIR]
+    python cli.py search "QUERY TEXT" [--index DIR] [--top-k 10]
+    python cli.py doc DOC_ID [--index DIR] [--top-k 10]
 """
 
 from __future__ import annotations
@@ -12,6 +14,13 @@ import sys
 from pathlib import Path
 
 from engine.indexer import build_index
+from engine.searcher import (
+    EmptyQueryError,
+    IndexNotFoundError,
+    InvalidDocIdError,
+    SearchEngine,
+    SearchResponse,
+)
 
 DEFAULT_CORPUS_PATH = Path("data/HAM2-corpus-all.txt")
 DEFAULT_INDEX_DIR = Path("index")
@@ -63,6 +72,33 @@ def _get_process_memory_mb() -> tuple[float, float] | None:
     return None
 
 
+def _print_search_response(response: SearchResponse) -> int:
+    """Render search results or clear diagnostic messages."""
+    if not response.known_terms:
+        print(
+            "Error: None of the query terms exist in the index vocabulary.",
+            file=sys.stderr,
+        )
+        return 1
+
+    if not response.results:
+        print(f"No matching documents found (time: {response.time_ms:.2f} ms).")
+        return 0
+
+    header = f"Top {len(response.results)} results (time: {response.time_ms:.2f} ms)"
+    if response.query_doc_id is not None:
+        header += f" [query doc_id={response.query_doc_id}]"
+    print(header)
+    if response.unknown_terms:
+        print(f"Ignored unknown terms: {', '.join(response.unknown_terms)}")
+    print("-" * 80)
+
+    for item in response.results:
+        print(f"#{item.rank:<2} | doc_id={item.doc_id:<7} | score={item.score:.4f}")
+        print(f"    {item.snippet}")
+    return 0
+
+
 def _cmd_build(args: argparse.Namespace) -> int:
     corpus_path = Path(args.corpus)
     index_dir = Path(args.index)
@@ -84,6 +120,26 @@ def _cmd_build(args: argparse.Namespace) -> int:
         current_mb, peak_mb = mem_info
         print(f"  Memory usage : current={current_mb:.1f} MB, peak={peak_mb:.1f} MB")
     return 0
+
+
+def _cmd_search(args: argparse.Namespace) -> int:
+    try:
+        engine = SearchEngine.load(index_dir=args.index, corpus_path=args.corpus)
+        response = engine.search_text(args.query, top_k=args.top_k)
+        return _print_search_response(response)
+    except (IndexNotFoundError, EmptyQueryError, FileNotFoundError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+
+
+def _cmd_doc(args: argparse.Namespace) -> int:
+    try:
+        engine = SearchEngine.load(index_dir=args.index, corpus_path=args.corpus)
+        response = engine.search_by_doc_id(args.doc_id, top_k=args.top_k)
+        return _print_search_response(response)
+    except (IndexNotFoundError, InvalidDocIdError, EmptyQueryError, FileNotFoundError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -108,6 +164,48 @@ def build_parser() -> argparse.ArgumentParser:
         help="Output directory for index files (default: index).",
     )
 
+    p_search = subparsers.add_parser("search", help="Search using a free-text query.")
+    p_search.add_argument("query", type=str, help="Query text to search for.")
+    p_search.add_argument(
+        "--index",
+        type=str,
+        default=str(DEFAULT_INDEX_DIR),
+        help="Directory containing the built index (default: index).",
+    )
+    p_search.add_argument(
+        "--corpus",
+        type=str,
+        default=None,
+        help="Optional override path to the corpus file.",
+    )
+    p_search.add_argument(
+        "--top-k",
+        type=int,
+        default=10,
+        help="Number of top results to display (default: 10).",
+    )
+
+    p_doc = subparsers.add_parser("doc", help="Search using an existing document's doc_id.")
+    p_doc.add_argument("doc_id", type=int, help="1-based line number of the document in the corpus.")
+    p_doc.add_argument(
+        "--index",
+        type=str,
+        default=str(DEFAULT_INDEX_DIR),
+        help="Directory containing the built index (default: index).",
+    )
+    p_doc.add_argument(
+        "--corpus",
+        type=str,
+        default=None,
+        help="Optional override path to the corpus file.",
+    )
+    p_doc.add_argument(
+        "--top-k",
+        type=int,
+        default=10,
+        help="Number of top results to display (default: 10).",
+    )
+
     return parser
 
 
@@ -117,6 +215,10 @@ def main(argv: list[str] | None = None) -> int:
     match args.command:
         case "build":
             return _cmd_build(args)
+        case "search":
+            return _cmd_search(args)
+        case "doc":
+            return _cmd_doc(args)
         case _:
             return 2
 

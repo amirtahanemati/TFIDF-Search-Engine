@@ -228,7 +228,7 @@ class SearchEngine:
                 unknown_terms=unknown_terms,
             )
 
-        order = np.lexsort((-valid_scores, valid_ids))[:top_k]
+        order = np.lexsort((valid_ids, -valid_scores))[:top_k]
 
         if not self.corpus_path.is_file():
             raise FileNotFoundError(f"Corpus file not found: {self.corpus_path}")

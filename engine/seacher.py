@@ -246,7 +246,7 @@ class SearchEngine:
                 for term, (tf_q, df, term_idf, w_q) in query_weights.items():
                     doc_ids_arr, tfs_arr = inverted_index[term]
                     pos = bisect_left(doc_ids_arr, doc_id)
-                    if pos < len(doc_ids_arr):
+                    if pos < len(doc_ids_arr) and doc_ids_arr[pos] == doc_id:
                         tf_d = int(tfs_arr[pos])
                         w_d = tfidf_weight(tf_d, df, n_docs)
                         contribution = (w_q * w_d / denom) if denom > 0.0 else 0.0
